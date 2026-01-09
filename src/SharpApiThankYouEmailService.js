@@ -5,6 +5,15 @@ const { SharpApiCoreService, SharpApiJobTypeEnum } = require('@sharpapi/sharpapi
  */
 class SharpApiThankYouEmailService extends SharpApiCoreService {
   /**
+   * Creates a new SharpApiThankYouEmailService instance
+   * @param {string} apiKey - Your SharpAPI API key
+   * @param {string} [apiBaseUrl='https://sharpapi.com/api/v1'] - API base URL
+   */
+  constructor(apiKey, apiBaseUrl = 'https://sharpapi.com/api/v1') {
+    super(apiKey, apiBaseUrl, '@sharpapi/sharpapi-node-thank-you-email/1.0.1');
+  }
+
+  /**
    * Generates a personalized thank-you email to the customer after the purchase.
    * The response content does not contain the title, greeting or sender info at the end,
    * so you can personalize the rest of the email easily.
