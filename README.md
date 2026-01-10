@@ -7,7 +7,7 @@
 [![npm version](https://img.shields.io/npm/v/@sharpapi/sharpapi-node-thank-you-email.svg)](https://www.npmjs.com/package/@sharpapi/sharpapi-node-thank-you-email)
 [![License](https://img.shields.io/npm/l/@sharpapi/sharpapi-node-thank-you-email.svg)](https://github.com/sharpapi/sharpapi-node-client/blob/master/LICENSE.md)
 
-**SharpAPI Thank You Email Generator** creates personalized, professional thank you emails for e-commerce transactions. Perfect for order confirmations, customer appreciation, and post-purchase communication.
+**SharpAPI Thank You Email Generator** creates personalized, engaging thank-you emails for post-purchase communication. Helps improve customer relationships and encourages repeat business.
 
 ---
 
@@ -18,7 +18,10 @@
 3. [Usage](#usage)
 4. [API Documentation](#api-documentation)
 5. [Examples](#examples)
-6. [License](#license)
+6. [Use Cases](#use-cases)
+7. [API Endpoint](#api-endpoint)
+8. [Related Packages](#related-packages)
+9. [License](#license)
 
 ---
 
@@ -51,31 +54,23 @@ const { SharpApiThankYouEmailService } = require('@sharpapi/sharpapi-node-thank-
 const apiKey = process.env.SHARP_API_KEY; // Store your API key in environment variables
 const service = new SharpApiThankYouEmailService(apiKey);
 
-const orderData = {
-  customerName: 'John Doe',
-  productName: 'Wireless Headphones',
-  orderNumber: 'ORD-12345'
-};
+const orderDetails = { customerName: 'John Doe', orderNumber: '12345' };
 
-async function generateThankYou() {
+async function processText() {
   try {
-    // Submit email generation job
-    const statusUrl = await service.generateThankYouEmail(
-      orderData.customerName,
-      orderData.productName,
-      orderData.orderNumber
-    );
+    // Submit processing job
+    const statusUrl = await service.generateThankYouEmail(orderDetails);
     console.log('Job submitted. Status URL:', statusUrl);
 
     // Fetch results (polls automatically until complete)
     const result = await service.fetchResults(statusUrl);
-    console.log('Generated email:', result.getResultJson());
+    console.log('Result:', result.getResultJson());
   } catch (error) {
     console.error('Error:', error.message);
   }
 }
 
-generateThankYou();
+processText();
 ```
 
 ---
@@ -84,189 +79,51 @@ generateThankYou();
 
 ### Methods
 
-#### `generateThankYouEmail(customerName: string, productName: string, orderNumber?: string, voiceTone?: string): Promise<string>`
-
-Generates a personalized thank you email.
+The service provides methods for processing content asynchronously. All methods return a status URL for polling results.
 
 **Parameters:**
-- `customerName` (string, required): Customer's name
-- `productName` (string, required): Product or service purchased
-- `orderNumber` (string, optional): Order reference number
-- `voiceTone` (string, optional): Tone of the email ('Professional', 'Friendly', 'Enthusiastic')
+- `content` (string, required): The content to process
+- `language` (string, optional): Output language
+- `voice_tone` (string, optional): Desired tone (e.g., professional, casual)
+- `context` (string, optional): Additional context for better results
 
-**Returns:**
-- Promise<string>: Status URL for polling the job result
-
-**Example:**
-```javascript
-const statusUrl = await service.generateThankYouEmail(
-  'Sarah Johnson',
-  'Premium Yoga Mat',
-  'ORD-67890',
-  'Friendly'
-);
-const result = await service.fetchResults(statusUrl);
-```
+For complete API specifications, see the [Postman Documentation](https://documenter.getpostman.com/view/31106842/2sBXVeGsVo).
 
 ### Response Format
 
-The API returns a professionally crafted thank you email:
-
-```json
-{
-  "email": "Thank you, John! We hope you enjoy your new Wireless Headphones. They're designed to deliver exceptional sound quality and comfort for all-day listening. If you have any questions or need support, we're here to help. Thanks for choosing us!",
-  "subject": "Thank You for Your Order #ORD-12345",
-  "tone": "Friendly"
-}
-```
+The API returns structured JSON data. Response format varies by endpoint - see documentation for details.
 
 ---
 
 ## Examples
 
-### Basic Thank You Email
+### Basic Example
 
 ```javascript
 const { SharpApiThankYouEmailService } = require('@sharpapi/sharpapi-node-thank-you-email');
 
 const service = new SharpApiThankYouEmailService(process.env.SHARP_API_KEY);
 
-service.generateThankYouEmail(
-  'Emma Wilson',
-  'Organic Coffee Beans',
-  'ORD-11223'
-)
-  .then(statusUrl => service.fetchResults(statusUrl))
-  .then(result => {
-    const email = result.getResultJson();
-    console.log('📧 Subject:', email.subject);
-    console.log('📝 Body:', email.email);
-  })
-  .catch(error => console.error('Generation failed:', error));
+// Customize polling behavior if needed
+service.setApiJobStatusPollingInterval(10);  // Poll every 10 seconds
+service.setApiJobStatusPollingWait(180);     // Wait up to 3 minutes
+
+// Use the service
+// ... (implementation depends on specific service)
 ```
 
-### Tone-Specific Email
-
-```javascript
-const service = new SharpApiThankYouEmailService(process.env.SHARP_API_KEY);
-
-const statusUrl = await service.generateThankYouEmail(
-  'Michael Chen',
-  'Professional Camera Lens',
-  'ORD-55789',
-  'Professional'
-);
-
-const result = await service.fetchResults(statusUrl);
-const email = result.getResultJson();
-
-console.log('Professional thank you email:');
-console.log(email.email);
-```
-
-### Automated Post-Purchase Workflow
-
-```javascript
-const service = new SharpApiThankYouEmailService(process.env.SHARP_API_KEY);
-
-async function sendThankYouEmail(order) {
-  // Generate personalized email
-  const statusUrl = await service.generateThankYouEmail(
-    order.customerName,
-    order.productName,
-    order.orderNumber,
-    'Enthusiastic'
-  );
-
-  const result = await service.fetchResults(statusUrl);
-  const emailContent = result.getResultJson();
-
-  // In real implementation, integrate with email service
-  return {
-    to: order.customerEmail,
-    subject: emailContent.subject,
-    body: emailContent.email,
-    orderRef: order.orderNumber
-  };
-}
-
-const completedOrder = {
-  orderNumber: 'ORD-99888',
-  customerName: 'Lisa Brown',
-  customerEmail: 'lisa@example.com',
-  productName: 'Smart Fitness Watch'
-};
-
-const emailToSend = await sendThankYouEmail(completedOrder);
-console.log('Email ready to send:', emailToSend);
-```
-
-### Batch Email Generation
-
-```javascript
-const service = new SharpApiThankYouEmailService(process.env.SHARP_API_KEY);
-
-const orders = [
-  { customerName: 'Alice Green', product: 'Yoga Mat', orderId: 'ORD-001' },
-  { customerName: 'Bob Smith', product: 'Water Bottle', orderId: 'ORD-002' },
-  { customerName: 'Carol White', product: 'Running Shoes', orderId: 'ORD-003' }
-];
-
-const thankYouEmails = await Promise.all(
-  orders.map(async (order) => {
-    const statusUrl = await service.generateThankYouEmail(
-      order.customerName,
-      order.product,
-      order.orderId,
-      'Friendly'
-    );
-    const result = await service.fetchResults(statusUrl);
-    return {
-      orderId: order.orderId,
-      email: result.getResultJson()
-    };
-  })
-);
-
-console.log(`Generated ${thankYouEmails.length} thank you emails`);
-```
+For more examples, visit the [Product Page](https://sharpapi.com/en/catalog/ai/e-commerce/custom-thank-you-e-mail-generator).
 
 ---
 
 ## Use Cases
 
-- **Order Confirmations**: Send personalized thank you after purchase
-- **Service Subscriptions**: Thank customers for signing up
-- **Event Registrations**: Acknowledge event sign-ups
-- **Donation Receipts**: Thank donors for contributions
-- **Trial Sign-ups**: Welcome new trial users
-- **Membership Renewals**: Thank customers for renewing
-- **Customer Appreciation**: Build relationships with personalized messages
-
----
-
-## Voice Tones
-
-Choose the appropriate tone for your brand:
-
-- **Professional**: Formal, business-appropriate language
-- **Friendly**: Warm, casual, conversational
-- **Enthusiastic**: Energetic, exciting, motivational
-- **Grateful**: Emphasizes appreciation and gratitude
-- **Luxury**: Sophisticated, premium, exclusive
-
----
-
-## Personalization Features
-
-Each email includes:
-
-- **Customer's name**: Personal address
-- **Product reference**: Specific item purchased
-- **Order number**: Transaction reference
-- **Brand voice**: Consistent with your tone choice
-- **Call-to-action**: Subtle engagement prompt
-- **Support offer**: Invitation to reach out
+- **Post-Purchase Emails**: Send personalized thank you messages after orders
+- **Customer Retention**: Build stronger customer relationships
+- **Upselling**: Include relevant product suggestions in thank you emails
+- **Review Requests**: Encourage customers to leave reviews
+- **Loyalty Programs**: Promote loyalty programs in thank you messages
+- **Brand Building**: Create memorable post-purchase experiences
 
 ---
 
@@ -282,10 +139,9 @@ For detailed API specifications, refer to:
 
 ## Related Packages
 
-- [@sharpapi/sharpapi-node-product-intro](https://www.npmjs.com/package/@sharpapi/sharpapi-node-product-intro) - Product introductions
-- [@sharpapi/sharpapi-node-product-review-sentiment](https://www.npmjs.com/package/@sharpapi/sharpapi-node-product-review-sentiment) - Review sentiment
-- [@sharpapi/sharpapi-node-paraphrase](https://www.npmjs.com/package/@sharpapi/sharpapi-node-paraphrase) - Text paraphrasing
-- [@sharpapi/sharpapi-node-client](https://www.npmjs.com/package/@sharpapi/sharpapi-node-client) - Full SharpAPI SDK
+- [@sharpapi/sharpapi-node-product-intro](https://www.npmjs.com/package/@sharpapi/sharpapi-node-product-intro)
+- [@sharpapi/sharpapi-node-product-description](https://www.npmjs.com/package/@sharpapi/sharpapi-node-product-description)
+- [@sharpapi/sharpapi-node-product-categories](https://www.npmjs.com/package/@sharpapi/sharpapi-node-product-categories)
 
 ---
 
